@@ -1,66 +1,42 @@
 import 'dart:io';
 
-import 'package:excel/excel.dart'; // Excel handling
-import 'package:path/path.dart'; // Path handling for file saving
+import 'package:excel/excel.dart';
+import 'package:path/path.dart';
 
 class RFIDService {
+  static List<String> rfidResults = [];
+
   // Simulate start reading
   static Future<void> startReading(Function(String) onTagRead) async {
-    // Simulate reading tags
-    onTagRead('EPC1234567890');
-    onTagRead('EPC0987654321');
-    onTagRead('EPC5678901234');
+    rfidResults = ['EPC1234567890', 'EPC0987654321', 'EPC5678901234'];
+    for (var tag in rfidResults) {
+      onTagRead(tag);
+    }
   }
 
-  // Stop reading (simulate)
   static Future<void> stopReading() async {
     // Add stop reading logic if needed
   }
 
-  // Export the RFID data to an Excel file at the specified folder URI
+  // Export RFID data to Excel
   static Future<void> exportToExcelUri(
       Uri folderUri, String fileName, List<String> rfidResults) async {
-    try {
-      // Create a new Excel document
-      var excel = Excel.createExcel();
+    var excel = Excel.createExcel();
+    var sheet = excel['Sheet1'];
 
-      // Access the first sheet (Sheet1) of the Excel file
-      Sheet sheetObject = excel['Sheet1'];
+    sheet.appendRow(
+        [TextCellValue('EPC'), TextCellValue('Count'), TextCellValue('RSSI')]);
 
-      // Add headers to the Excel file (EPC, Count, RSSI)
-      sheetObject.appendRow([
-        TextCellValue('EPC'),
-        TextCellValue('Count'),
-        TextCellValue('RSSI'),
-      ]);
+    for (var tag in rfidResults) {
+      sheet.appendRow([TextCellValue(tag), IntCellValue(1), IntCellValue(70)]);
+    }
 
-      // Add the RFID tag results to the Excel file
-      for (var tag in rfidResults) {
-        sheetObject.appendRow([
-          TextCellValue(tag), // EPC value
-          IntCellValue(
-              1), // Example count value (can be modified to actual count)
-          IntCellValue(70), // Example RSSI value (simulated for now)
-        ]);
-      }
+    String path = Uri.decodeFull(folderUri.path);
+    String filePath = join(path, fileName);
 
-      // Convert the folder URI path to a normal file system path
-      String path = Uri.decodeFull(folderUri.path);
-      String filePath = join(path, fileName);
-
-      // Save the Excel file bytes
-      List<int>? fileBytes = excel.save();
-
-      // Write the Excel file to the specified path
-      if (fileBytes != null) {
-        File(filePath)
-          ..createSync(recursive: true)
-          ..writeAsBytesSync(fileBytes);
-      } else {
-        throw 'Error: Could not save the Excel file.';
-      }
-    } catch (e) {
-      throw 'Error saving Excel file: $e';
+    List<int>? fileBytes = excel.save();
+    if (fileBytes != null) {
+      File(filePath).writeAsBytesSync(fileBytes);
     }
   }
 }
