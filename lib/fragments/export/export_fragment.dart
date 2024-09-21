@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart'; // For timestamp formatting
 import 'package:permission_handler/permission_handler.dart'; // Permission handler for storage access
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ExportFragment extends StatefulWidget {
   @override
@@ -17,6 +18,24 @@ class _ExportFragmentState extends State<ExportFragment> {
   String _exportedFilePath = '';
   int _recordCount = 0;
   bool _isExportEnabled = false; // Track if the Export button should be enabled
+  String? _defaultSaveLocation;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDefaultSaveLocation();
+  }
+
+  // Load default save location from shared preferences
+  Future<void> _loadDefaultSaveLocation() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _defaultSaveLocation = prefs.getString('defaultSaveLocation') ??
+          '/storage/emulated/0/Download'; // Default to Downloads if not set
+      _selectedFolderUri = Uri.parse(_defaultSaveLocation!);
+    });
+    _checkIfExportEnabled();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -213,7 +232,7 @@ class _ExportFragmentState extends State<ExportFragment> {
         content: Text(message),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context), child: const Text('OK'))
+              onPressed: () => Navigator.pop(context), child: const Text('OK')),
         ],
       ),
     );
@@ -227,7 +246,7 @@ class _ExportFragmentState extends State<ExportFragment> {
         content: Text(message),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context), child: const Text('OK'))
+              onPressed: () => Navigator.pop(context), child: const Text('OK')),
         ],
       ),
     );

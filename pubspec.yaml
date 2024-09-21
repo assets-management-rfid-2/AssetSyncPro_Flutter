@@ -51,6 +51,7 @@ dependencies:
   permission_handler:
   file_picker:
   android_intent_plus:
+  shared_preferences:
 
 flutter_icons:
   android: true
