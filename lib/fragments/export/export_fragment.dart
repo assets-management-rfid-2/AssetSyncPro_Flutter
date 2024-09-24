@@ -187,7 +187,8 @@ class _ExportFragmentState extends State<ExportFragment> {
   Future<void> _exportToExcel() async {
     String fileName = _fileNameController.text.trim();
     if (fileName.isEmpty || _selectedFolderUri == null) {
-      _showErrorDialog('Please enter a file name and select a folder.');
+      // ToDo: Logging support
+      //_showErrorDialog('Please enter a file name and select a folder.');
       return;
     }
 
@@ -206,8 +207,7 @@ class _ExportFragmentState extends State<ExportFragment> {
             Uri.decodeFull(_selectedFolderUri!.path) + '/$fullFileName';
 
         // Use the existing RFIDService to export the data
-        await RFIDService.exportToExcelUri(
-            _selectedFolderUri!, fullFileName, RFIDService.rfidResults);
+        await RFIDService.exportToExcelUri(_selectedFolderUri!, fullFileName);
 
         setState(() {
           _exportedFilePath = fullPath;
@@ -217,10 +217,12 @@ class _ExportFragmentState extends State<ExportFragment> {
 
         _showSuccessDialog('RFID data successfully exported to $fullPath.');
       } catch (e) {
-        _showErrorDialog('Failed to export data: $e');
+        // ToDo: Logging support
+        //_showErrorDialog('Failed to export data: $e');
       }
     } else {
-      _showErrorDialog('Storage permission is required to export the file.');
+      // ToDo: Logging support
+      //_showErrorDialog('Storage permission is required to export the file.');
     }
   }
 

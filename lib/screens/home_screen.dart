@@ -30,21 +30,21 @@ class HomeScreen extends StatelessWidget {
                         'assets/icons/rfid_icon.png', '/rfid'),
                     _buildFeatureCard(context, 'Barcode Scanner',
                         Icons.barcode_reader, '/barcode'),
-                    _buildFeatureCard(
-                        context, 'QR Scanner', Icons.qr_code, '/qrscanner'),
-                    _buildFeatureCard(
-                        context, 'NFC Reader', Icons.nfc, '/nfcreader'),
-                    _buildFeatureCard(
-                        context, 'Capture Asset', Icons.camera_alt, '/capture'),
-                    _buildFeatureCard(
-                        context, 'Export Data', Icons.file_download, '/export'),
-                    _buildFeatureCard(
-                        context, 'Sync Data', Icons.sync, '/sync'),
-                    _buildFeatureCard(
-                        context, 'Contact Us', Icons.contact_mail, '/contact'),
-                    _buildFeatureCard(context, 'Help', Icons.help, '/help'),
-                    _buildFeatureCard(
-                        context, 'About Us', Icons.info, '/about'),
+                    // _buildFeatureCard(
+                    //     context, 'QR Scanner', Icons.qr_code, '/qrscanner'),
+                    // _buildFeatureCard(
+                    //     context, 'NFC Reader', Icons.nfc, '/nfcreader'),
+                    // _buildFeatureCard(
+                    //     context, 'Capture Asset', Icons.camera_alt, '/capture'),
+                    // _buildFeatureCard(
+                    //     context, 'Export Data', Icons.file_download, '/export'),
+                    // _buildFeatureCard(
+                    //     context, 'Sync Data', Icons.sync, '/sync'),
+                    // _buildFeatureCard(
+                    //     context, 'Contact Us', Icons.contact_mail, '/contact'),
+                    // _buildFeatureCard(context, 'Help', Icons.help, '/help'),
+                    // _buildFeatureCard(
+                    //     context, 'About Us', Icons.info, '/about'),
                   ],
                 ),
               ),
@@ -88,7 +88,7 @@ class HomeScreen extends StatelessWidget {
                     // New label (left of the icon)
                     const Expanded(
                       child: Text(
-                        'Created By FTB for Tayseer!', // Replace with your desired text
+                        'Created By FTBP!', // Replace with your desired text
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 14,

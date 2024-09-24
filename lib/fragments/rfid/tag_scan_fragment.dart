@@ -1,46 +1,99 @@
-import 'dart:async';
-import 'dart:math';
-
-import 'package:assetsyncpro/services/rfid/rfid_service.dart';
+import 'package:assetsyncpro/models/rfid/tag_scan_model.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class TagScanFragment extends StatefulWidget {
+  final bool Function() isReading;
+
+  const TagScanFragment({Key? key, required this.isReading}) : super(key: key);
+
   @override
   _TagScanFragmentState createState() => _TagScanFragmentState();
 }
 
 class _TagScanFragmentState extends State<TagScanFragment> {
-  List<String> _rfidResults = RFIDService.rfidResults;
+  List<TagScanModel> _rfidResults = [];
   int totalTags = 0;
   int uniqueTags = 0;
-  bool _isReading = false;
+  String _statusMessage = '';
+
+  static const platform = MethodChannel('com.example.rfid/usdk');
+
+  @override
+  void initState() {
+    super.initState();
+    _setupMethodCallHandler();
+    _initRfid();
+  }
+
+  void _setupMethodCallHandler() {
+    platform.setMethodCallHandler((call) async {
+      print("Method call received: ${call.method}");
+      switch (call.method) {
+        case 'statusUpdate':
+          setState(() {
+            _statusMessage = call.arguments;
+          });
+          print("Status update: $_statusMessage");
+          break;
+        case 'onTagRead':
+          _onRFIDRead(TagScanModel(
+            epc: call.arguments['epc'] ?? '',
+            rssi: int.tryParse(call.arguments['rssi'] ?? '0') ?? 0,
+            count: 1,
+          ));
+          break;
+      }
+    });
+  }
+
+  Future<void> _initRfid() async {
+    try {
+      print("Initializing RFID...");
+      final bool result = await platform.invokeMethod('initRfid');
+      print('RFID Initialization result: $result');
+    } on PlatformException catch (e) {
+      print("Failed to init RFID: '${e.message}'.");
+      //_showErrorDialog("Failed to init RFID: ${e.message}");
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            children: [
-              const Text(
-                'RFID Tag Scanning',
-                style: TextStyle(fontSize: 20),
-              ),
-              const SizedBox(height: 20),
-              _buildControlButtons(),
-              const SizedBox(height: 20),
-              _buildInfoCards(),
-              const SizedBox(height: 20),
-              _buildTagTable(),
-            ],
+    return WillPopScope(
+      onWillPop: () async {
+        if (widget.isReading()) {
+          _showStopReadingDialog(context);
+          return false; // Prevent navigation
+        }
+        return true; // Allow navigation
+      },
+      child: Scaffold(
+        body: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              children: [
+                const Text(
+                  'RFID Tag Scanning',
+                  style: TextStyle(fontSize: 20),
+                ),
+                const SizedBox(height: 20),
+                Text('Status: $_statusMessage'),
+                const SizedBox(height: 20),
+                _buildControlButtons(),
+                const SizedBox(height: 20),
+                _buildInfoCards(),
+                const SizedBox(height: 20),
+                _buildTagTable(),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  // Info Cards for Total and Unique Tags
   Widget _buildInfoCards() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -68,18 +121,17 @@ class _TagScanFragmentState extends State<TagScanFragment> {
     );
   }
 
-  // Control Buttons (Start and Stop in a Row)
   Widget _buildControlButtons() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
         ElevatedButton(
-          onPressed: _isReading ? null : _startScanning,
+          onPressed: widget.isReading() ? null : _startScanning,
           style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
           child: const Text('Start Scanning'),
         ),
         ElevatedButton(
-          onPressed: _isReading ? _stopScanning : null,
+          onPressed: widget.isReading() ? _stopScanning : null,
           style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
           child: const Text('Stop Scanning'),
         ),
@@ -87,7 +139,6 @@ class _TagScanFragmentState extends State<TagScanFragment> {
     );
   }
 
-  // Tag Table
   Widget _buildTagTable() {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -99,7 +150,6 @@ class _TagScanFragmentState extends State<TagScanFragment> {
         ],
         rows: _rfidResults.isEmpty
             ? [
-                // Add a single row indicating no data is available
                 DataRow(cells: [
                   DataCell(Text('No RFID tags found')),
                   DataCell(Text('-')),
@@ -108,75 +158,96 @@ class _TagScanFragmentState extends State<TagScanFragment> {
               ]
             : _rfidResults
                 .map((tag) => DataRow(cells: [
-                      DataCell(Text(tag)),
-                      DataCell(Text('${_getTagCount(tag)}')),
-                      DataCell(Text('${_getRSSI()}')),
+                      DataCell(Text(tag.epc)),
+                      DataCell(Text('${tag.count}')),
+                      DataCell(Text('${tag.rssi}')),
                     ]))
                 .toList(),
       ),
     );
   }
 
-  // Simulate Start Scanning
   Future<void> _startScanning() async {
     setState(() {
-      _isReading = true;
       _rfidResults.clear();
       totalTags = 0;
       uniqueTags = 0;
     });
 
-    Random random = Random();
-    int numTags = random.nextInt(101) + 100; // 100 to 200 tags
-    int scanDuration = random.nextInt(41) + 20; // 20 to 60 seconds
-    int delayBetweenTags = (scanDuration * 1000) ~/ numTags;
-
-    Set<String> uniqueTagSet = {}; // Keep track of unique tags
-
-    for (int i = 0; i < numTags; i++) {
-      if (!_isReading) break;
-
-      String tag = 'EPC${random.nextInt(999999999)}'; // Generate random EPC
-      _onRFIDRead(tag);
-
-      // Ensure some duplicate tags to simulate realistic scanning
-      if (i % 5 != 0 || uniqueTagSet.length < numTags / 2) {
-        uniqueTagSet.add(tag);
-      } else {
-        tag = uniqueTagSet.elementAt(random.nextInt(uniqueTagSet.length));
-      }
-
-      await Future.delayed(Duration(milliseconds: delayBetweenTags));
+    try {
+      print("Starting RFID reading...");
+      await platform.invokeMethod('startReading');
+    } on PlatformException catch (e) {
+      print("Failed to start RFID reading: '${e.message}'.");
+      //_showErrorDialog("Failed to start RFID reading: ${e.message}");
     }
-
-    _stopScanning();
   }
 
-  // Simulate RFID Tag Reading
-  void _onRFIDRead(String tag) {
-    setState(() {
-      _rfidResults.add(tag);
-      totalTags++;
-      uniqueTags = _rfidResults.toSet().length;
-    });
-  }
-
-  // Stop Scanning
   void _stopScanning() {
+    print("Stopping RFID reading...");
+    platform.invokeMethod('stopReading');
+  }
+
+  void _onRFIDRead(TagScanModel tag) {
     setState(() {
-      _isReading = false;
+      int existingIndex = _rfidResults.indexWhere((t) => t.epc == tag.epc);
+      if (existingIndex != -1) {
+        _rfidResults[existingIndex].count++;
+      } else {
+        _rfidResults.add(tag);
+        uniqueTags++;
+      }
+      totalTags++;
     });
-    RFIDService.stopReading();
-    //RFIDService.rfidResults = _rfidResults;
   }
 
-  // Get tag count for specific tag
-  int _getTagCount(String tag) {
-    return _rfidResults.where((t) => t == tag).length;
+  void _showStopReadingDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Stop Reading?'),
+          content: const Text(
+              'You are currently reading RFID tags. Do you want to stop reading?'),
+          actions: <Widget>[
+            TextButton(
+              child: const Text('Cancel'),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+            TextButton(
+              child: const Text('Stop'),
+              onPressed: () {
+                _stopScanning();
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
+        );
+      },
+    );
   }
 
-  // Simulate RSSI value
-  int _getRSSI() {
-    return 70 + _rfidResults.length % 10;
+/*
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('Error'),
+          content: Text(message),
+          actions: <Widget>[
+            TextButton(
+              child: Text('OK'),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
+        );
+      },
+    );
   }
+  */
 }

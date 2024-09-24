@@ -1,3 +1,4 @@
+import 'package:assetsyncpro/providers/rfid_provider.dart'; // Import the RfidProvider
 import 'package:assetsyncpro/screens/_utils/export_data_screen.dart';
 import 'package:assetsyncpro/screens/app/about_us_screen.dart';
 import 'package:assetsyncpro/screens/app/clients_screen.dart';
@@ -18,9 +19,18 @@ import 'package:assetsyncpro/screens/qr/qr_scanner_screen.dart';
 import 'package:assetsyncpro/screens/rfid/rfid_reader_screen.dart';
 import 'package:assetsyncpro/screens/splash_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-void main() {
-  runApp(const AssetSyncProApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized(); // Ensure binding is initialized
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => RfidProvider()),
+      ],
+      child: AssetSyncProApp(),
+    ),
+  );
 }
 
 class AssetSyncProApp extends StatelessWidget {
@@ -33,7 +43,8 @@ class AssetSyncProApp extends StatelessWidget {
       theme: ThemeData(
         primarySwatch: Colors.blue,
       ),
-      home: const SplashScreen(), // Set the splash screen as the initial screen
+      initialRoute: '/home',
+      //home: const SplashScreen(), // Set the splash screen as the initial screen
       routes: {
         // Add the necessary routes
         '/splash': (context) => const SplashScreen(),
