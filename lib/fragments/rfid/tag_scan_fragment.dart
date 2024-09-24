@@ -57,25 +57,34 @@ class _TagScanFragmentState extends State<TagScanFragment> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            children: [
-              const Text(
-                'RFID Tag Scanning',
-                style: TextStyle(fontSize: 20),
-              ),
-              const SizedBox(height: 20),
-              Text('Status: $_statusMessage'),
-              const SizedBox(height: 20),
-              _buildControlButtons(),
-              const SizedBox(height: 20),
-              _buildInfoCards(),
-              const SizedBox(height: 20),
-              _buildTagTable(),
-            ],
+    return WillPopScope(
+      onWillPop: () async {
+        if (_isReading) {
+          _showStopReadingDialog(context);
+          return false; // Prevent navigation
+        }
+        return true; // Allow navigation
+      },
+      child: Scaffold(
+        body: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              children: [
+                const Text(
+                  'RFID Tag Scanning',
+                  style: TextStyle(fontSize: 20),
+                ),
+                const SizedBox(height: 20),
+                Text('Status: $_statusMessage'),
+                const SizedBox(height: 20),
+                _buildControlButtons(),
+                const SizedBox(height: 20),
+                _buildInfoCards(),
+                const SizedBox(height: 20),
+                _buildTagTable(),
+              ],
+            ),
           ),
         ),
       ),
@@ -192,6 +201,35 @@ class _TagScanFragmentState extends State<TagScanFragment> {
       totalTags++;
     });
   }
+
+  void _showStopReadingDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Stop Reading?'),
+          content: const Text(
+              'You are currently reading RFID tags. Do you want to stop reading?'),
+          actions: <Widget>[
+            TextButton(
+              child: const Text('Cancel'),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+            TextButton(
+              child: const Text('Stop'),
+              onPressed: () {
+                _stopScanning();
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
 /*
   void _showErrorDialog(String message) {
     showDialog(
