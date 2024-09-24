@@ -181,7 +181,9 @@ class _TagScanFragmentState extends State<TagScanFragment> {
         const SizedBox(width: 8),
         Expanded(
           child: ElevatedButton(
-            onPressed: widget.rfidResults.isNotEmpty && !widget.isReading()
+            onPressed: widget.rfidResults.isNotEmpty &&
+                    !widget.isReading() &&
+                    !_isScanning
                 ? _clearTable
                 : null,
             style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
