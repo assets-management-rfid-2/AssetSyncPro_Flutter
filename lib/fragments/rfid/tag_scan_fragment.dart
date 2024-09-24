@@ -1,21 +1,28 @@
+import 'dart:math'; // Import the dart:math library for Random
+
 import 'package:assetsyncpro/models/rfid/tag_scan_model.dart';
+import 'package:faker/faker.dart'; // Import the faker package
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class TagScanFragment extends StatefulWidget {
   final bool Function() isReading;
+  final List<TagScanModel> rfidResults;
 
-  const TagScanFragment({Key? key, required this.isReading}) : super(key: key);
+  const TagScanFragment(
+      {Key? key, required this.isReading, required this.rfidResults})
+      : super(key: key);
 
   @override
   _TagScanFragmentState createState() => _TagScanFragmentState();
 }
 
 class _TagScanFragmentState extends State<TagScanFragment> {
-  List<TagScanModel> _rfidResults = [];
   int totalTags = 0;
   int uniqueTags = 0;
   String _statusMessage = '';
+  bool _isTestMode = false; // Track if test mode is enabled
+  bool _isScanning = false; // Track if scanning is in progress
 
   static const platform = MethodChannel('com.example.rfid/usdk');
 
@@ -81,6 +88,19 @@ class _TagScanFragmentState extends State<TagScanFragment> {
                 const SizedBox(height: 20),
                 Text('Status: $_statusMessage'),
                 const SizedBox(height: 20),
+                SwitchListTile(
+                  title: const Text('Test Mode Simulation'),
+                  value: _isTestMode,
+                  onChanged: (value) {
+                    setState(() {
+                      _isTestMode = value;
+                      if (!_isTestMode) {
+                        _clearTable();
+                      }
+                    });
+                  },
+                ),
+                const SizedBox(height: 20),
                 _buildControlButtons(),
                 const SizedBox(height: 20),
                 _buildInfoCards(),
@@ -125,15 +145,58 @@ class _TagScanFragmentState extends State<TagScanFragment> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        ElevatedButton(
-          onPressed: widget.isReading() ? null : _startScanning,
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
-          child: const Text('Start Scanning'),
+        Expanded(
+          child: ElevatedButton(
+            onPressed:
+                widget.isReading() || _isScanning ? null : _startScanning,
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
+            child: const Text(
+              'Start',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
         ),
-        ElevatedButton(
-          onPressed: widget.isReading() ? _stopScanning : null,
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-          child: const Text('Stop Scanning'),
+        const SizedBox(width: 8),
+        Expanded(
+          child: ElevatedButton(
+            onPressed:
+                widget.isReading() || !_isScanning ? null : _stopScanning,
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text(
+              'Stop',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: ElevatedButton(
+            onPressed: widget.rfidResults.isNotEmpty &&
+                    !widget.isReading() &&
+                    !_isScanning
+                ? _clearTable
+                : null,
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
+            child: const Text(
+              'Clear',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
         ),
       ],
     );
@@ -148,7 +211,7 @@ class _TagScanFragmentState extends State<TagScanFragment> {
           DataColumn(label: Text('Count')),
           DataColumn(label: Text('RSSI')),
         ],
-        rows: _rfidResults.isEmpty
+        rows: widget.rfidResults.isEmpty
             ? [
                 DataRow(cells: [
                   DataCell(Text('No RFID tags found')),
@@ -156,7 +219,7 @@ class _TagScanFragmentState extends State<TagScanFragment> {
                   DataCell(Text('-')),
                 ])
               ]
-            : _rfidResults
+            : widget.rfidResults
                 .map((tag) => DataRow(cells: [
                       DataCell(Text(tag.epc)),
                       DataCell(Text('${tag.count}')),
@@ -169,10 +232,16 @@ class _TagScanFragmentState extends State<TagScanFragment> {
 
   Future<void> _startScanning() async {
     setState(() {
-      _rfidResults.clear();
+      widget.rfidResults.clear();
       totalTags = 0;
       uniqueTags = 0;
+      _isScanning = true;
     });
+
+    if (_isTestMode) {
+      await _simulateScanning();
+      return;
+    }
 
     try {
       print("Starting RFID reading...");
@@ -186,15 +255,19 @@ class _TagScanFragmentState extends State<TagScanFragment> {
   void _stopScanning() {
     print("Stopping RFID reading...");
     platform.invokeMethod('stopReading');
+    setState(() {
+      _isScanning = false;
+    });
   }
 
   void _onRFIDRead(TagScanModel tag) {
     setState(() {
-      int existingIndex = _rfidResults.indexWhere((t) => t.epc == tag.epc);
+      int existingIndex =
+          widget.rfidResults.indexWhere((t) => t.epc == tag.epc);
       if (existingIndex != -1) {
-        _rfidResults[existingIndex].count++;
+        widget.rfidResults[existingIndex].count++;
       } else {
-        _rfidResults.add(tag);
+        widget.rfidResults.add(tag);
         uniqueTags++;
       }
       totalTags++;
@@ -229,7 +302,54 @@ class _TagScanFragmentState extends State<TagScanFragment> {
     );
   }
 
-/*
+  void _clearTable() {
+    setState(() {
+      widget.rfidResults.clear();
+      totalTags = 0;
+      uniqueTags = 0;
+    });
+  }
+
+  Future<void> _simulateScanning() async {
+    final faker = Faker();
+    final random = Random();
+    final int numberOfTags =
+        100 + random.nextInt(51); // Random number of tags between 100 and 150
+    final int scanDuration = 10000 +
+        random.nextInt(
+            20001); // Random duration between 10 seconds and 30 seconds
+    final int initialDelay = 2000; // Initial delay of 2 seconds
+
+    setState(() {
+      _isScanning = true;
+    });
+
+    await Future.delayed(Duration(milliseconds: initialDelay));
+
+    for (int i = 0; i < numberOfTags; i++) {
+      if (!_isScanning) break;
+
+      final epc = faker.randomGenerator
+          .fromPatternToHex(['##########']); // Generate a realistic EPC value
+      final rssi = random.nextInt(100); // Random RSSI value between 0 and 99
+      final count = random.nextInt(5) + 1; // Random count value between 1 and 5
+
+      setState(() {
+        widget.rfidResults
+            .add(TagScanModel(epc: epc, rssi: rssi, count: count));
+        totalTags += count;
+        uniqueTags = widget.rfidResults.length;
+      });
+
+      await Future.delayed(
+          Duration(milliseconds: scanDuration ~/ numberOfTags));
+    }
+
+    setState(() {
+      _isScanning = false;
+    });
+  }
+
   void _showErrorDialog(String message) {
     showDialog(
       context: context,
@@ -249,5 +369,4 @@ class _TagScanFragmentState extends State<TagScanFragment> {
       },
     );
   }
-  */
 }

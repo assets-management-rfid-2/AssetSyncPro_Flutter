@@ -42,7 +42,6 @@ dependencies:
   #nfc_host_card_emulation:
   nfc_manager:
   flutter_nfc_kit:
-
   barcode_scan2:
   http:
   image_picker:
@@ -53,8 +52,10 @@ dependencies:
   permission_handler:
   provider:
   file_picker:
+  faker:
   android_intent_plus:
   shared_preferences:
+  json_dynamic_widget:
 
 flutter_icons:
   android: true
