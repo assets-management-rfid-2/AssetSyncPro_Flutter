@@ -44,11 +44,14 @@ dependencies:
   flutter_nfc_kit:
 
   barcode_scan2:
+  http:
   image_picker:
   excel:
   intl:
+  logging:
   path_provider:
   permission_handler:
+  provider:
   file_picker:
   android_intent_plus:
   shared_preferences:

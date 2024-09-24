@@ -33,7 +33,8 @@ class AssetSyncProApp extends StatelessWidget {
       theme: ThemeData(
         primarySwatch: Colors.blue,
       ),
-      home: const SplashScreen(), // Set the splash screen as the initial screen
+      initialRoute: '/home',
+      //home: const SplashScreen(), // Set the splash screen as the initial screen
       routes: {
         // Add the necessary routes
         '/splash': (context) => const SplashScreen(),
