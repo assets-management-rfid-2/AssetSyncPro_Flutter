@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class TagScanFragment extends StatefulWidget {
+  final bool Function() isReading;
+
+  const TagScanFragment({Key? key, required this.isReading}) : super(key: key);
+
   @override
   _TagScanFragmentState createState() => _TagScanFragmentState();
 }
@@ -11,7 +15,6 @@ class _TagScanFragmentState extends State<TagScanFragment> {
   List<TagScanModel> _rfidResults = [];
   int totalTags = 0;
   int uniqueTags = 0;
-  bool _isReading = false;
   String _statusMessage = '';
 
   static const platform = MethodChannel('com.example.rfid/usdk');
@@ -59,7 +62,7 @@ class _TagScanFragmentState extends State<TagScanFragment> {
   Widget build(BuildContext context) {
     return WillPopScope(
       onWillPop: () async {
-        if (_isReading) {
+        if (widget.isReading()) {
           _showStopReadingDialog(context);
           return false; // Prevent navigation
         }
@@ -123,12 +126,12 @@ class _TagScanFragmentState extends State<TagScanFragment> {
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
         ElevatedButton(
-          onPressed: _isReading ? null : _startScanning,
+          onPressed: widget.isReading() ? null : _startScanning,
           style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
           child: const Text('Start Scanning'),
         ),
         ElevatedButton(
-          onPressed: _isReading ? _stopScanning : null,
+          onPressed: widget.isReading() ? _stopScanning : null,
           style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
           child: const Text('Stop Scanning'),
         ),
@@ -166,7 +169,6 @@ class _TagScanFragmentState extends State<TagScanFragment> {
 
   Future<void> _startScanning() async {
     setState(() {
-      _isReading = true;
       _rfidResults.clear();
       totalTags = 0;
       uniqueTags = 0;
@@ -182,9 +184,6 @@ class _TagScanFragmentState extends State<TagScanFragment> {
   }
 
   void _stopScanning() {
-    setState(() {
-      _isReading = false;
-    });
     print("Stopping RFID reading...");
     platform.invokeMethod('stopReading');
   }

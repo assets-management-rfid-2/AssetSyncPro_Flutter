@@ -16,13 +16,7 @@ class RFIDReaderScreen extends StatefulWidget {
 
 class _RFIDReaderScreenState extends State<RFIDReaderScreen> {
   int _currentIndex = 0;
-
-  final List<Widget> _fragments = [
-    TagScanFragment(),
-    TagManageFragment(),
-    RFIDSettingsFragment(),
-    ExportFragment(),
-  ];
+  bool _isReading = false; // Track if RFID reading is in progress
 
   @override
   void initState() {
@@ -37,12 +31,29 @@ class _RFIDReaderScreenState extends State<RFIDReaderScreen> {
       if (call.method == 'statusUpdate') {
         final message = call.arguments as String;
         print("Status update: $message");
+      } else if (call.method == 'startReading') {
+        setState(() {
+          _isReading = true;
+          print("RFID reading started: $_isReading");
+        });
+      } else if (call.method == 'stopReading') {
+        setState(() {
+          _isReading = false;
+          print("RFID reading stopped: $_isReading");
+        });
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final List<Widget> _fragments = [
+      TagScanFragment(isReading: () => _isReading),
+      TagManageFragment(),
+      RFIDSettingsFragment(),
+      ExportFragment(),
+    ];
+
     return Scaffold(
       appBar: AppBar(title: Text('RFID Reader')),
       body: _fragments[_currentIndex],
@@ -59,11 +70,57 @@ class _RFIDReaderScreenState extends State<RFIDReaderScreen> {
               icon: Icon(Icons.download_for_offline), label: 'Export Data'),
         ],
         onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
+          if (_isReading) {
+            _showStopReadingDialog(context, index);
+          } else {
+            setState(() {
+              _currentIndex = index;
+            });
+          }
         },
       ),
     );
+  }
+
+  void _showStopReadingDialog(BuildContext context, int index) {
+    String state = _isReading.toString();
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Stop Reading?'),
+          content: Text(
+              'You are currently reading RFID tags. Do you want to stop reading? = ' +
+                  state),
+          actions: <Widget>[
+            TextButton(
+              child: const Text('Cancel'),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+            TextButton(
+              child: const Text('Stop'),
+              onPressed: () {
+                _stopReading();
+                setState(() {
+                  _currentIndex = index;
+                });
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _stopReading() {
+    const channel = MethodChannel('com.example.rfid/usdk');
+    channel.invokeMethod('stopReading');
+    setState(() {
+      _isReading = false;
+      print("RFID reading stopped: $_isReading");
+    });
   }
 }
