@@ -1,4 +1,7 @@
+import 'dart:math'; // Import the dart:math library for Random
+
 import 'package:assetsyncpro/models/rfid/tag_scan_model.dart';
+import 'package:faker/faker.dart'; // Import the faker package
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -16,6 +19,7 @@ class _TagScanFragmentState extends State<TagScanFragment> {
   int totalTags = 0;
   int uniqueTags = 0;
   String _statusMessage = '';
+  bool _isTestMode = false; // Track if test mode is enabled
 
   static const platform = MethodChannel('com.example.rfid/usdk');
 
@@ -80,6 +84,16 @@ class _TagScanFragmentState extends State<TagScanFragment> {
                 ),
                 const SizedBox(height: 20),
                 Text('Status: $_statusMessage'),
+                const SizedBox(height: 20),
+                SwitchListTile(
+                  title: const Text('Test Mode Simulation'),
+                  value: _isTestMode,
+                  onChanged: (value) {
+                    setState(() {
+                      _isTestMode = value;
+                    });
+                  },
+                ),
                 const SizedBox(height: 20),
                 _buildControlButtons(),
                 const SizedBox(height: 20),
@@ -174,6 +188,11 @@ class _TagScanFragmentState extends State<TagScanFragment> {
       uniqueTags = 0;
     });
 
+    if (_isTestMode) {
+      _populateTestData();
+      return;
+    }
+
     try {
       print("Starting RFID reading...");
       await platform.invokeMethod('startReading');
@@ -229,7 +248,27 @@ class _TagScanFragmentState extends State<TagScanFragment> {
     );
   }
 
-/*
+  void _populateTestData() {
+    final faker = Faker();
+    final random = Random();
+    final int numberOfTags =
+        random.nextInt(10) + 1; // Random number of tags between 1 and 10
+
+    setState(() {
+      _rfidResults = List.generate(numberOfTags, (index) {
+        final epc = faker.randomGenerator
+            .fromPatternToHex(['##########']); // Generate a realistic EPC value
+        final rssi =
+            -random.nextInt(100); // Random RSSI value between -1 and -99
+        final count =
+            random.nextInt(5) + 1; // Random count value between 1 and 5
+        return TagScanModel(epc: epc, rssi: rssi, count: count);
+      });
+      totalTags = _rfidResults.fold(0, (sum, tag) => sum + tag.count);
+      uniqueTags = _rfidResults.length;
+    });
+  }
+
   void _showErrorDialog(String message) {
     showDialog(
       context: context,
@@ -249,5 +288,4 @@ class _TagScanFragmentState extends State<TagScanFragment> {
       },
     );
   }
-  */
 }
