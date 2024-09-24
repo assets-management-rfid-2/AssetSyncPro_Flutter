@@ -20,6 +20,7 @@ class _TagScanFragmentState extends State<TagScanFragment> {
   int uniqueTags = 0;
   String _statusMessage = '';
   bool _isTestMode = false; // Track if test mode is enabled
+  bool _isScanning = false; // Track if scanning is in progress
 
   static const platform = MethodChannel('com.example.rfid/usdk');
 
@@ -91,6 +92,9 @@ class _TagScanFragmentState extends State<TagScanFragment> {
                   onChanged: (value) {
                     setState(() {
                       _isTestMode = value;
+                      if (!_isTestMode) {
+                        _clearTable();
+                      }
                     });
                   },
                 ),
@@ -140,12 +144,12 @@ class _TagScanFragmentState extends State<TagScanFragment> {
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
         ElevatedButton(
-          onPressed: widget.isReading() ? null : _startScanning,
+          onPressed: widget.isReading() || _isScanning ? null : _startScanning,
           style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
           child: const Text('Start Scanning'),
         ),
         ElevatedButton(
-          onPressed: widget.isReading() ? _stopScanning : null,
+          onPressed: widget.isReading() || !_isScanning ? null : _stopScanning,
           style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
           child: const Text('Stop Scanning'),
         ),
@@ -186,10 +190,11 @@ class _TagScanFragmentState extends State<TagScanFragment> {
       _rfidResults.clear();
       totalTags = 0;
       uniqueTags = 0;
+      _isScanning = true;
     });
 
     if (_isTestMode) {
-      _populateTestData();
+      await _simulateScanning();
       return;
     }
 
@@ -205,6 +210,9 @@ class _TagScanFragmentState extends State<TagScanFragment> {
   void _stopScanning() {
     print("Stopping RFID reading...");
     platform.invokeMethod('stopReading');
+    setState(() {
+      _isScanning = false;
+    });
   }
 
   void _onRFIDRead(TagScanModel tag) {
@@ -248,24 +256,50 @@ class _TagScanFragmentState extends State<TagScanFragment> {
     );
   }
 
-  void _populateTestData() {
+  void _clearTable() {
+    setState(() {
+      _rfidResults.clear();
+      totalTags = 0;
+      uniqueTags = 0;
+    });
+  }
+
+  Future<void> _simulateScanning() async {
     final faker = Faker();
     final random = Random();
     final int numberOfTags =
-        random.nextInt(10) + 1; // Random number of tags between 1 and 10
+        100 + random.nextInt(51); // Random number of tags between 100 and 150
+    final int scanDuration = 10000 +
+        random.nextInt(
+            20001); // Random duration between 10 seconds and 30 seconds
+    final int initialDelay = 2000; // Initial delay of 2 seconds
 
     setState(() {
-      _rfidResults = List.generate(numberOfTags, (index) {
-        final epc = faker.randomGenerator
-            .fromPatternToHex(['##########']); // Generate a realistic EPC value
-        final rssi =
-            -random.nextInt(100); // Random RSSI value between -1 and -99
-        final count =
-            random.nextInt(5) + 1; // Random count value between 1 and 5
-        return TagScanModel(epc: epc, rssi: rssi, count: count);
+      _isScanning = true;
+    });
+
+    await Future.delayed(Duration(milliseconds: initialDelay));
+
+    for (int i = 0; i < numberOfTags; i++) {
+      if (!_isScanning) break;
+
+      final epc = faker.randomGenerator
+          .fromPatternToHex(['##########']); // Generate a realistic EPC value
+      final rssi = random.nextInt(100); // Random RSSI value between 0 and 99
+      final count = random.nextInt(5) + 1; // Random count value between 1 and 5
+
+      setState(() {
+        _rfidResults.add(TagScanModel(epc: epc, rssi: rssi, count: count));
+        totalTags += count;
+        uniqueTags = _rfidResults.length;
       });
-      totalTags = _rfidResults.fold(0, (sum, tag) => sum + tag.count);
-      uniqueTags = _rfidResults.length;
+
+      await Future.delayed(
+          Duration(milliseconds: scanDuration ~/ numberOfTags));
+    }
+
+    setState(() {
+      _isScanning = false;
     });
   }
 
