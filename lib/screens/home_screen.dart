@@ -21,7 +21,7 @@ class HomeScreen extends StatelessWidget {
               Expanded(
                 child: GridView.count(
                   crossAxisCount:
-                      MediaQuery.of(context).size.width > 600 ? 3 : 2,
+                      MediaQuery.of(context).size.width > 300 ? 3 : 2,
                   crossAxisSpacing: 16,
                   mainAxisSpacing: 16,
                   padding: const EdgeInsets.all(8),
@@ -30,21 +30,22 @@ class HomeScreen extends StatelessWidget {
                         'assets/icons/rfid_icon.png', '/rfid'),
                     _buildFeatureCard(context, 'Barcode Scanner',
                         Icons.barcode_reader, '/barcode'),
-                    // _buildFeatureCard(
-                    //     context, 'QR Scanner', Icons.qr_code, '/qrscanner'),
-                    // _buildFeatureCard(
-                    //     context, 'NFC Reader', Icons.nfc, '/nfcreader'),
-                    // _buildFeatureCard(
-                    //     context, 'Capture Asset', Icons.camera_alt, '/capture'),
-                    // _buildFeatureCard(
-                    //     context, 'Export Data', Icons.file_download, '/export'),
-                    // _buildFeatureCard(
-                    //     context, 'Sync Data', Icons.sync, '/sync'),
-                    // _buildFeatureCard(
-                    //     context, 'Contact Us', Icons.contact_mail, '/contact'),
-                    // _buildFeatureCard(context, 'Help', Icons.help, '/help'),
-                    // _buildFeatureCard(
-                    //     context, 'About Us', Icons.info, '/about'),
+                    _buildFeatureCard(
+                        context, 'QR Scanner', Icons.qr_code, '/qrscanner'),
+                    _buildFeatureCard(
+                        context, 'NFC Reader', Icons.nfc, '/nfcreader'),
+                    _buildFeatureCard(
+                        context, 'Capture Asset', Icons.camera_alt, '/capture'),
+                    _buildFeatureCard(
+                        context, 'Export Data', Icons.file_download, '/export'),
+                    _buildFeatureCard(
+                        context, 'Sync Data', Icons.sync, '/sync'),
+                    _buildFeatureCard(context, 'CRUD', Icons.edit, '/crud'),
+                    _buildFeatureCard(
+                        context, 'Contact Us', Icons.contact_mail, '/contact'),
+                    _buildFeatureCard(context, 'Help', Icons.help, '/help'),
+                    _buildFeatureCard(
+                        context, 'About Us', Icons.info, '/about'),
                   ],
                 ),
               ),
@@ -185,12 +186,12 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 40, color: Colors.blue),
+              Icon(icon, size: 30, color: Colors.blue),
               const SizedBox(height: 10),
               Text(
                 title,
                 style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -215,13 +216,13 @@ class HomeScreen extends StatelessWidget {
               Image.asset(
                 imagePath,
                 width: 40, // Adjust the size as needed
-                height: 40, // Adjust the size as needed
+                height: 30, // Adjust the size as needed
               ),
               const SizedBox(height: 10),
               Text(
                 title,
                 style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
               ),
             ],
           ),

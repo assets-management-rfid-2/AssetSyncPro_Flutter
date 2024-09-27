@@ -1,4 +1,4 @@
-import 'package:assetsyncpro/providers/rfid_provider.dart'; // Import the RfidProvider
+import 'package:assetsyncpro/providers/rfid_provider.dart';
 import 'package:assetsyncpro/screens/_utils/export_data_screen.dart';
 import 'package:assetsyncpro/screens/app/about_us_screen.dart';
 import 'package:assetsyncpro/screens/app/clients_screen.dart';
@@ -13,6 +13,7 @@ import 'package:assetsyncpro/screens/app/settings_screen.dart';
 import 'package:assetsyncpro/screens/app/solutions_screen.dart';
 import 'package:assetsyncpro/screens/barcode/barcode_scanner_screen.dart';
 import 'package:assetsyncpro/screens/camera/camera_capture_screen.dart';
+import 'package:assetsyncpro/screens/crud/crud_screen.dart';
 import 'package:assetsyncpro/screens/home_screen.dart';
 import 'package:assetsyncpro/screens/nfc/nfc_reader_screen.dart';
 import 'package:assetsyncpro/screens/qr/qr_scanner_screen.dart';
@@ -50,6 +51,7 @@ class AssetSyncProApp extends StatelessWidget {
         '/splash': (context) => const SplashScreen(),
         '/login': (context) => const LoginScreen(), // Navigate to login
         '/home': (context) => const HomeScreen(),
+        '/crud': (context) => const CrudScreen(),
         '/rfid': (context) => const RFIDReaderScreen(),
         '/barcode': (context) => const BarcodeScannerScreen(),
         '/qrscanner': (context) => const QRScannerScreen(),

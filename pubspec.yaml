@@ -35,6 +35,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
 
   cupertino_icons:
+  carousel_slider: ^5.0.0
   flutter_launcher_icons:
   flutter_spinkit:
   flutter_rfid_uhf_sts:
@@ -49,6 +50,8 @@ dependencies:
   intl:
   logging:
   path_provider:
+  sqflite:
+  path:
   permission_handler:
   provider:
   file_picker:
