@@ -1,5 +1,6 @@
 import 'dart:math'; // Import the dart:math library for Random
 
+import 'package:assetsyncpro/database/database_helper.dart'; // Correct import style
 import 'package:assetsyncpro/models/rfid/tag_scan_model.dart';
 import 'package:faker/faker.dart'; // Import the faker package
 import 'package:flutter/material.dart';
@@ -25,6 +26,8 @@ class _TagScanFragmentState extends State<TagScanFragment> {
   bool _isScanning = false; // Track if scanning is in progress
 
   static const platform = MethodChannel('com.example.rfid/usdk');
+
+  final DatabaseHelper _databaseHelper = DatabaseHelper();
 
   @override
   void initState() {
@@ -161,7 +164,7 @@ class _TagScanFragmentState extends State<TagScanFragment> {
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         Expanded(
           child: ElevatedButton(
             onPressed:
@@ -178,7 +181,7 @@ class _TagScanFragmentState extends State<TagScanFragment> {
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         Expanded(
           child: ElevatedButton(
             onPressed: widget.rfidResults.isNotEmpty &&
@@ -189,6 +192,26 @@ class _TagScanFragmentState extends State<TagScanFragment> {
             style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
             child: const Text(
               'Clear',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: ElevatedButton(
+            onPressed: widget.rfidResults.isNotEmpty &&
+                    !widget.isReading() &&
+                    !_isScanning
+                ? _saveData
+                : null,
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+            child: const Text(
+              'Save',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -368,5 +391,20 @@ class _TagScanFragmentState extends State<TagScanFragment> {
         );
       },
     );
+  }
+
+  Future<void> _saveData() async {
+    if (widget.rfidResults.isNotEmpty) {
+      for (var tag in widget.rfidResults) {
+        await _databaseHelper.insertData({'data': tag.toJson().toString()});
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Data saved successfully!')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No data to save!')),
+      );
+    }
   }
 }

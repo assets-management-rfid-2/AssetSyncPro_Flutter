@@ -6,24 +6,6 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
-// Use this without the need for import statements
-def keystorePropertiesFile = file("C:\\Workspaces\\FTBP\\Github\\Android\\Flutter\\JKS\\AssetSyncPro_Flutter\\key.properties")
-def keystoreProperties = new Properties()
-
-// Check if the keystore properties file exists
-if (keystorePropertiesFile.exists()) {
-    println "Keystore properties file found."
-
-    // Load the keystore properties
-    keystoreProperties.load(keystorePropertiesFile.newInputStream())
-    println "Keystore properties loaded successfully."
-
-    // Optionally, print out the keys (but not sensitive values)
-    println "Keystore properties keys: ${keystoreProperties.keySet()}"
-} else {
-    println "Keystore properties file not found."
-}
-
 android {
     namespace = "dev.ftbp.assetsyncpro"
     compileSdk = flutter.compileSdkVersion
@@ -48,10 +30,19 @@ android {
 
     signingConfigs {
         release {
-            keyAlias keystoreProperties['keyAlias']
-            keyPassword keystoreProperties['keyPassword']
-            storeFile file(keystoreProperties['storeFile'])
-            storePassword keystoreProperties['storePassword']
+            // Use this without the need for import statements
+            def keystorePropertiesFile = file("C:\\Workspaces\\FTBP\\Github\\Android\\Flutter\\JKS\\AssetSyncPro_Flutter\\key.properties")
+            def keystoreProperties = new Properties()
+
+            if (keystorePropertiesFile.exists()) {
+                keystoreProperties.load(keystorePropertiesFile.newInputStream())
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            } else {
+                println "Keystore properties file not found."
+            }
         }
     }
 
@@ -61,6 +52,9 @@ android {
             shrinkResources true  // Remove unused resources
             signingConfig signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            signingConfig signingConfigs.debug
         }
     }
 
